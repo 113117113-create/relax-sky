@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深藍星空・呼吸與流星許願紓壓空間</title>
+    <style>
+        /* ==========================================
+           基礎設定與深藍星空背景
+           ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #0f233a;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ==========================================
+           1. HTML5 Canvas 星空微光與點擊流星畫布
+           ========================================== */
+        #sky-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: pointer; /* 提示使用者可以點擊夜空放流星 */
+        }
+
+        /* 主互動介面（浮在星空之上） */
+        .relax-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2.5rem 1.5rem;
+            pointer-events: none; /* 讓空白處的點擊能穿透給 Canvas 畫流星 */
+        }
+
+        /* 頂部標題與提示 */
+        .top-info {
+            text-align: center;
+        }
+
+        .top-info h1 {
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-indent: 0.2em;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+
+        .top-info p {
+            font-size: 0.9rem;
+            color: #c29b38;
+            letter-spacing: 0.1em;
+        }
+
+        /* ==========================================
+           2. 中央 Inline SVG 呼吸引導環
+           ========================================== */
+        .breathing-stage {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .breath-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        /* 背景淡色軌道圓 */
+        .ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.12);
+            stroke-width: 4;
+        }
+
+        /* 動態生長的暖金色呼吸光環 */
+        .ring-progress {
+            fill: rgba(194, 155, 56, 0.08);
+            stroke: #c29b38;
+            stroke-width: 5;
+            stroke-linecap: round;
+            stroke-dasharray: 628; /* 2 * π * 100 ≈ 628 */
+            stroke-dashoffset: 628;
+            transform-origin: 50% 50%;
+            animation: breathCycle 12s ease-in-out infinite;
+        }
+
+        .breath-label {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+        }
+
+        .breath-label strong {
+            display: block;
+            font-size: 1.35rem;
+            letter-spacing: 0.15em;
+            color: #ffffff;
+            margin-bottom: 0.25rem;
+        }
+
+        .breath-label span {
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            letter-spacing: 0.08em;
+        }
+
+        /* ==========================================
+           3. 底部 CSS 幾何裁切療癒語錄卡 (clip-path)
+           ========================================== */
+        .quote-card {
+            pointer-events: auto; /* 恢復卡片的點擊互動 */
+            background-color: rgba(18, 41, 69, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(194, 155, 56, 0.35);
+            padding: 1.4rem 2.2rem;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            /* 右下角斜切 20% 現代海報幾何裁切 */
+            clip-path: polygon(0 0, 100% 0, 100% 78%, 92% 100%, 0 100%);
+            cursor: pointer;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+
+        .quote-card:hover {
+            transform: translateY(-4px);
+            background-color: rgba(24, 53, 88, 0.92);
+        }
+
+        .quote-text {
+            font-size: 1rem;
+            color: #f8fafc;
+            letter-spacing: 0.06em;
+            line-height: 1.7;
+            margin-bottom: 0.5rem;
+        }
+
+        .quote-hint {
+            font-size: 0.78rem;
+            color: #c29b38;
+            letter-spacing: 0.1em;
+        }
+
+        /* 12 秒呼吸循環動畫：4秒吸氣(展開) -> 4秒屏息(停留) -> 4秒吐氣(收合) */
+        @keyframes breathCycle {
+            0% {
+                stroke-dashoffset: 628;
+                transform: scale(0.85);
+            }
+            33.3% {
+                stroke-dashoffset: 0;
+                transform: scale(1.08);
+            }
+            66.6% {
+                stroke-dashoffset: 0;
+                transform: scale(1.08);
+            }
+            100% {
+                stroke-dashoffset: 628;
+                transform: scale(0.85);
+            }
+        }
+
+        /* 無障礙減少動態規則 */
+        @media (prefers-reduced-motion: reduce) {
+            .ring-progress {
+                animation: none;
+                stroke-dashoffset: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. HTML5 Canvas 星空與流星畫布 -->
+    <canvas id="sky-canvas"></canvas>
+
+    <!-- 主互動介面 -->
+    <div class="relax-container">
+        <header class="top-info">
+            <h1>靜夜星空・呼吸空間</h1>
+            <p>✨ 點擊畫面任何角落，放一顆屬於你的許願流星</p>
+        </header>
+
+        <!-- 2. Inline SVG 呼吸引導環 -->
+        <div class="breathing-stage">
+            <svg class="breath-svg" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="ring-bg" cx="110" cy="110" r="100" />
+                <circle class="ring-progress" cx="110" cy="110" r="100" />
+            </svg>
+            <div class="breath-label">
+                <strong id="breath-text">慢慢吸氣</strong>
+                <span id="breath-sec">跟隨光環節奏</span>
+            </div>
+        </div>
+
+        <!-- 3. CSS 幾何裁切療癒語錄卡 -->
+        <div class="quote-card" id="quote-btn" title="點擊切換下一句">
+            <p class="quote-text" id="quote-display">「把今天所有的忙碌與煩躁，都交給這片安靜的夜空吧。」</p>
+            <span class="quote-hint">↻ 點擊卡片換一句暖心小語</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            /* ==========================================
+               A. Canvas 星空粒子 + 點擊流星特效
+               ========================================== */
+            const canvas = document.getElementById('sky-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = 0, height = 0;
+            const stars = [];
+            const shootingStars = [];
+            const STAR_COUNT = 55;
+
+            function resize() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                canvas.style.width = width + 'px';
+                canvas.style.height = height + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            class Star {
+                constructor() {
+                    this.reset(true);
+                }
+                reset(init = false) {
+                    this.x = Math.random() * width;
+                    this.y = init ? Math.random() * height : height + 10;
+                    this.r = Math.random() * 2 + 0.8;
